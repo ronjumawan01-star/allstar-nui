@@ -4,8 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ALLSTAR</title>
-<style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
+<style>\n* { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
   background: transparent;
@@ -20,8 +19,8 @@ body {
 #menu {
   position: absolute;
   top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  left: 40px;
+  transform: translateY(-50%);
   width: 340px;
   background: #0c0c10;
   border: 1px solid rgba(160,140,220,0.35);
@@ -32,8 +31,8 @@ body {
 }
 
 @keyframes fadeUp {
-  from { opacity: 0; transform: translate(-50%, -48%); }
-  to   { opacity: 1; transform: translate(-50%, -50%); }
+  from { opacity: 0; transform: translateY(-50%) translateX(-12px); }
+  to   { opacity: 1; transform: translateY(-50%) translateX(0); }
 }
 
 .banner {
@@ -307,8 +306,7 @@ body {
 .kb-list-title { font-size: 10px; letter-spacing: 1.5px; color: #555; margin-bottom: 6px; }
 .kb-item { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; color: #ccc; }
 .kb-item span:last-child { color: #c8b6ff; margin-left: 12px; }
-
-</style>
+\n</style>
 </head>
 <body>
 <div id="app">
@@ -347,8 +345,7 @@ body {
     <div id="kb-list"></div>
   </div>
 </div>
-<script>
-(() => {
+<script>\n(() => {
   const $ = (s) => document.querySelector(s);
   const menu = $("#menu");
   const tabsEl = $("#tabs");
@@ -629,7 +626,6 @@ body {
     }, 200);
   }
 })();
-
-</script>
+\n</script>
 </body>
 </html>
