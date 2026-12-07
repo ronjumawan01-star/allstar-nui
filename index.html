@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ALLSTAR</title>
-<style>\n* { margin: 0; padding: 0; box-sizing: border-box; }
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
   background: transparent;
@@ -306,7 +307,8 @@ body {
 .kb-list-title { font-size: 10px; letter-spacing: 1.5px; color: #555; margin-bottom: 6px; }
 .kb-item { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; color: #ccc; }
 .kb-item span:last-child { color: #c8b6ff; margin-left: 12px; }
-\n</style>
+
+</style>
 </head>
 <body>
 <div id="app">
@@ -345,7 +347,8 @@ body {
     <div id="kb-list"></div>
   </div>
 </div>
-<script>\n(() => {
+<script>
+(() => {
   const $ = (s) => document.querySelector(s);
   const menu = $("#menu");
   const tabsEl = $("#tabs");
@@ -365,32 +368,69 @@ body {
   let currentIndex = 0;
   let currentPath = [];
 
-  const ICONS = {
-    self: "👤", online: "🌐", visuals: "👁", weapon: "🔫", vehicle: "🚗",
-    destroyer: "💥", miscellaneous: "☰", settings: "⚙", player: "👤",
-    main: "🏠", default: "•",
-    person: "👤", user: "🌐", bold: "🔫", rocket: "🔫", launch: "🔫",
-    car: "🚗", gear: "⚙", eye: "👁", list: "☰"
+  // map phosphor class names → clean emoji
+  const PH_MAP = {
+    "ph-person": "👤", "ph-user": "👤", "ph-user-circle": "👤",
+    "ph-globe": "🌐", "ph-globe-hemisphere-west": "🌐", "ph-users": "🌐",
+    "ph-eye": "👁", "ph-eye-slash": "👁",
+    "ph-gun": "🔫", "ph-crosshair": "🔫", "ph-rocket-launch": "🚀", "ph-rocket": "🚀",
+    "ph-car": "🚗", "ph-car-simple": "🚗", "ph-truck": "🚚",
+    "ph-bomb": "💣", "ph-skull": "💀", "ph-fire": "🔥", "ph-explosion": "💥",
+    "ph-list": "☰", "ph-list-bullets": "☰", "ph-squares-four": "☰",
+    "ph-gear": "⚙", "ph-gear-six": "⚙", "ph-sliders": "⚙",
+    "ph-house": "🏠", "ph-map-pin": "📍", "ph-map-trifold": "🗺",
+    "ph-shield": "🛡", "ph-lock": "🔒", "ph-key": "🔑",
+    "ph-lightning": "⚡", "ph-magic-wand": "✨", "ph-star": "⭐",
+    "ph-warning": "⚠", "ph-info": "ℹ", "ph-check": "✓",
+    "ph-caret-right": "›", "ph-arrow-right": "›",
   };
 
-  
+  function resolveIcon(raw) {
+    if (!raw) return "•";
+    const s = String(raw).trim();
+    // already emoji / short symbol
+    if (s.length <= 3 && !/ph|fa|icon/i.test(s)) return s;
+    // phosphor class string e.g. "ph ph-person" or "ph-bold ph-rocket-launch"
+    const parts = s.toLowerCase().split(/\s+/);
+    for (const p of parts) {
+      const key = p.replace(/^ph-(bold|fill|light|thin|duotone)-?/, "ph-").replace(/^ph-/, "ph-");
+      // try exact
+      if (PH_MAP[p]) return PH_MAP[p];
+      if (PH_MAP[key]) return PH_MAP[key];
+      // try without weight prefix
+      const bare = p.replace(/^ph-(bold|fill|light|thin|duotone)-/, "ph-");
+      if (PH_MAP[bare]) return PH_MAP[bare];
+      // last segment after ph-
+      const m = p.match(/ph-(?:bold-|fill-|light-|thin-|duotone-)?([\w-]+)/);
+      if (m && PH_MAP["ph-" + m[1]]) return PH_MAP["ph-" + m[1]];
+    }
+    // fallback by keywords in label later
+    return null;
+  }
+
+  function iconFromLabel(label) {
+    const k = (label || "").toLowerCase();
+    if (k.includes("self") || k.includes("player")) return "👤";
+    if (k.includes("online") || k.includes("user")) return "🌐";
+    if (k.includes("visual") || k.includes("esp")) return "👁";
+    if (k.includes("weapon") || k.includes("gun")) return "🔫";
+    if (k.includes("vehicle") || k.includes("car")) return "🚗";
+    if (k.includes("destroy") || k.includes("troll") || k.includes("explode")) return "💥";
+    if (k.includes("misc")) return "☰";
+    if (k.includes("setting")) return "⚙";
+    if (k.includes("server") || k.includes("trigger")) return "⚡";
+    if (k.includes("teleport") || k.includes("waypoint")) return "📍";
+    return "•";
+  }
+
   function cleanLabel(label) {
     if (!label) return "—";
     return String(label)
       .replace(/<[^>]+>/g, "")
-      .replace(/\bph-?[\w-]*\b/gi, "")
+      .replace(/\bph-?(?:bold|fill|light|thin|duotone)?-?[\w-]*\b/gi, "")
       .replace(/\bfa-?[\w-]*\b/gi, "")
       .replace(/\s{2,}/g, " ")
       .trim() || "—";
-  }
-
-  function iconFor(label) {
-    if (!label) return ICONS.default;
-    const k = label.toLowerCase().replace(/[^a-z]/g, "");
-    for (const key of Object.keys(ICONS)) {
-      if (k.includes(key)) return ICONS[key];
-    }
-    return ICONS.default;
   }
 
   function renderTabs(elements, index) {
@@ -398,8 +438,10 @@ body {
     currentElements = elements || [];
     currentIndex = index || 0;
 
-    const total = currentElements.filter(e => e.type !== "divider").length;
-    footerRight.textContent = `${Math.min(currentIndex + 1, total)}/${total || 1}`;
+    const selectable = currentElements.filter(e => e.type !== "divider");
+    const total = selectable.length;
+    const pos = Math.min((currentIndex + 1), total || 1);
+    footerRight.textContent = `${pos}/${total || 1}`;
 
     currentElements.forEach((item, i) => {
       const row = document.createElement("div");
@@ -407,7 +449,7 @@ body {
 
       if (type === "divider") {
         row.className = "tab divider";
-        row.textContent = item.label || "";
+        row.textContent = cleanLabel(item.label);
         tabsEl.appendChild(row);
         return;
       }
@@ -416,7 +458,8 @@ body {
 
       const icon = document.createElement("span");
       icon.className = "tab-icon";
-      icon.textContent = item.icon || iconFor(cleanLabel(item.label));
+      const resolved = resolveIcon(item.icon) || iconFromLabel(item.label);
+      icon.textContent = resolved;
       row.appendChild(icon);
 
       const label = document.createElement("span");
@@ -564,29 +607,29 @@ body {
 
   window.handleDuiMessage = handleMessage;
 
-  // browser demo matching Arya layout
+  // browser demo
   if (!window.invokeNative) {
     setTimeout(() => {
       handleMessage({
         action: "showUI",
         visible: true,
-        username: "ALLSTAR",
+        username: "BISAKLAT",
         path: ["Main menu"],
         elements: [
-          { type: "subMenu", label: "Self", icon: "👤" },
-          { type: "subMenu", label: "Online", icon: "🌐" },
-          { type: "subMenu", label: "Visuals", icon: "👁" },
-          { type: "subMenu", label: "Weapon", icon: "🔫" },
-          { type: "subMenu", label: "Vehicle", icon: "🚗" },
-          { type: "subMenu", label: "Destroyer", icon: "💥" },
-          { type: "subMenu", label: "Miscellaneous", icon: "☰" },
-          { type: "subMenu", label: "Settings", icon: "⚙" },
+          { type: "subMenu", label: "Self Options", icon: "ph ph-person" },
+          { type: "subMenu", label: "Online Options", icon: "ph ph-globe" },
+          { type: "subMenu", label: "Weapon Options", icon: "ph-bold ph-rocket-launch" },
+          { type: "subMenu", label: "Vehicle Options", icon: "ph ph-car" },
+          { type: "subMenu", label: "Destroyer", icon: "ph ph-bomb" },
+          { type: "subMenu", label: "Miscellaneous", icon: "ph ph-list" },
+          { type: "subMenu", label: "Settings", icon: "ph ph-gear" },
         ],
-        index: 6,
+        index: 0,
       });
     }, 200);
   }
 })();
-\n</script>
+
+</script>
 </body>
 </html>
